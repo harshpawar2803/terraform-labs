@@ -1,6 +1,13 @@
-.terraform/
+# Terraform
+**/.terraform/
 *.tfstate
 *.tfstate.*
 crash.log
-*.tfvars
-*.tfvars.json
+crash.*.log
+
+# Private keys
+*.pem
+
+# Terraform plan
+*.tfplan
+tfplan

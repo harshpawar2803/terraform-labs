@@ -1,0 +1,264 @@
+
+
+# Terraform HW — AWS CLI Credentials
+
+## प्रश्न 1: Terraform code मध्ये AWS Access Key आणि Secret Key hardcode का करू नये?
+
+### उत्तर:
+
+Terraform code मध्ये **Access Key आणि Secret Key hardcode करणे risky आहे**.
+
+कारण आपण Terraform code GitHub वर push केला तर आपली credentials इतर लोकांना दिसू शकतात.
+
+Flow:
+
+```text
+Terraform Code
+      ↓
+GitHub Repository
+      ↓
+Access Key / Secret Key Expose
+      ↓
+Security Risk
+```
+
+कोणाला credentials मिळाल्या तर तो AWS account मधील resources access करण्याचा प्रयत्न करू शकतो.
+
+म्हणून credentials code मध्ये ठेवणे **bad practice** आहे.
+
+---
+
+## प्रश्न 2: मग Access Key आणि Secret Key कुठे ठेवायची?
+
+### उत्तर:
+
+AWS CLI वापरून credentials configure करायच्या.
+
+Command:
+
+```powershell
+aws configure
+```
+
+यामध्ये आपण खालील information देतो:
+
+```text
+AWS Access Key ID
+AWS Secret Access Key
+Default Region
+Default Output Format
+```
+
+---
+
+## प्रश्न 3: `aws configure` मध्ये आपण कोणती information दिली?
+
+### उत्तर:
+
+मी माझ्या IAM User ची credentials configure केली.
+
+```text
+AWS Access Key ID      → IAM User चा Access Key
+AWS Secret Access Key  → IAM User चा Secret Key
+Default Region         → ap-south-1
+Output Format          → json
+```
+
+`ap-south-1` हा **Mumbai AWS Region** आहे.
+
+`json` म्हणजे AWS CLI command चा output JSON format मध्ये दाखवायचा.
+
+---
+
+## प्रश्न 4: AWS CLI properly configure झाली आहे हे कसे check केले?
+
+### उत्तर:
+
+मी हा command वापरला:
+
+```powershell
+aws sts get-caller-identity
+```
+
+या command ने मला माझ्या AWS Account आणि IAM User ची information दिली.
+
+त्यामुळे माझी **AWS CLI authentication successful आहे** हे confirm झाले.
+
+---
+
+## प्रश्न 5: `aws sts get-caller-identity` काय करते?
+
+### उत्तर:
+
+हा command सध्या AWS CLI मध्ये **कोणत्या identity ने authentication केले आहे** हे दाखवतो.
+
+तो साधारणपणे खालील information दाखवतो:
+
+* User ID
+* AWS Account ID
+* ARN
+
+Flow:
+
+```text
+AWS Account
+     ↓
+IAM User
+     ↓
+get-caller-identity
+     ↓
+User + Account Information
+```
+
+---
+
+## प्रश्न 6: AWS CLI credentials कुठे store होतात?
+
+### उत्तर:
+
+Windows मध्ये AWS CLI credentials साधारणपणे:
+
+```text
+C:\Users\Harsh\.aws\credentials
+```
+
+मध्ये store होतात.
+
+Configuration:
+
+```text
+C:\Users\Harsh\.aws\config
+```
+
+मध्ये असते.
+
+त्यामुळे credentials आपल्या Terraform code मध्ये ठेवण्याची गरज नाही.
+
+---
+
+## प्रश्न 7: Terraform या credentials चा वापर कसा करणार?
+
+### उत्तर:
+
+Terraform चा **AWS Provider** AWS CLI मध्ये configure केलेल्या credentials वापरू शकतो.
+
+आपला `provider.tf` असा असू शकतो:
+
+```hcl
+provider "aws" {
+  region = "ap-south-1"
+}
+```
+
+इथे खालील credentials देण्याची गरज नाही:
+
+```hcl
+access_key = "..."
+secret_key = "..."
+```
+
+---
+
+## प्रश्न 8: आधीचा Risky Method आणि आता केलेला Method काय आहे?
+
+### Risky Method ❌
+
+```hcl
+provider "aws" {
+  region     = "ap-south-1"
+  access_key = "MY_ACCESS_KEY"
+  secret_key = "MY_SECRET_KEY"
+}
+```
+
+जर हा code GitHub वर push केला तर credentials leak होऊ शकतात.
+
+### Better Method ✅
+
+```hcl
+provider "aws" {
+  region = "ap-south-1"
+}
+```
+
+Credentials AWS CLI मध्ये configure केलेल्या आहेत.
+
+Flow:
+
+```text
+IAM User
+   ↓
+Access Key + Secret Key
+   ↓
+aws configure
+   ↓
+AWS CLI Credentials
+   ↓
+Terraform
+   ↓
+AWS
+```
+
+---
+
+## प्रश्न 9: Root User ऐवजी IAM User का वापरतो?
+
+### उत्तर:
+
+AWS Root User ला full access असतो. त्यामुळे रोजच्या कामासाठी Root User वापरणे योग्य नाही.
+
+त्याऐवजी आपण **IAM User** create करू शकतो आणि त्याला आवश्यक तेवढ्याच permissions देऊ शकतो.
+
+याला **Least Privilege Principle** म्हणतात.
+
+उदा.:
+
+```text
+IAM User
+   ↓
+Only EC2 Permission
+```
+
+या user ला EC2 वर काम करता येईल, पण इतर services वर access नसेल, जर त्या permissions दिल्या नसतील.
+
+---
+
+# प्रश्न 10: माझे आजचे Homework काय होते?
+
+### Solution:
+
+आज मी:
+
+1. **IAM User तयार केला.**
+
+2. त्या IAM User साठी **Access Key आणि Secret Access Key** तयार केली.
+
+3. **AWS CLI install केली.**
+
+4. `aws configure` वापरून credentials configure केल्या.
+
+```powershell
+aws configure
+```
+
+5. AWS CLI authentication check केली.
+
+```powershell
+aws sts get-caller-identity
+```
+
+6. Authentication successful झाली.
+
+7. Terraform code मध्ये **Access Key आणि Secret Key hardcode केली नाही.**
+
+---
+
+# 🎤 Sir ने विचारलं: "HW काय केलं?"
+
+तू मराठीत असं सांगू शकतोस:
+
+> **"Sir, तुमचं homework होतं की Terraform मध्ये Access Key आणि Secret Key hardcode न करता AWS CLI configure करायची. मी IAM User ची Access Key आणि Secret Key घेऊन `aws configure` command वापरून AWS CLI configure केली. त्यानंतर `aws sts get-caller-identity` command वापरून authentication successful आहे हे verify केलं. आता Terraform मध्ये credentials hardcode करण्याची गरज नाही; Terraform AWS CLI credentials वापरू शकतो."**
+
+## ⭐ एकदम Short Answer
+
+> **"Sir, मी AWS CLI configure केली, IAM credentials configure केल्या आणि `aws sts get-caller-identity` वापरून authentication verify केली. त्यामुळे Terraform code मध्ये Access Key आणि Secret Key hardcode करण्याची गरज नाही."**
